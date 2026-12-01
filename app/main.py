@@ -1,7 +1,8 @@
 from fastapi import FastAPI
+from app.routers import interviews
 
 app = FastAPI(title="AI 面试陪练平台", version="0.1.0")
-
+app.include_router(interviews.router)
 
 @app.get("/health")
 def health():
