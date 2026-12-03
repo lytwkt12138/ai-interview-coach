@@ -16,3 +16,13 @@ class InterviewRead(InterviewCreate):
 
     id: int
     created_at: datetime
+class QuestionRequest(BaseModel):
+    """生成面试题的请求"""
+
+    job_title: str = Field(..., min_length=2, max_length=100)
+    jd: str = Field(..., min_length=10)
+    count: int = Field(3, ge=1, le=10, description="生成几道题，1~10")
+
+
+class QuestionResponse(BaseModel):
+    questions: list[str]
