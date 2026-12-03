@@ -1,14 +1,27 @@
-from fastapi import FastAPI
-from app.routers import interviews
-from app.routers import ai, interviews      
+from contextlib import asynccontextmanager
 
-app = FastAPI(title="AI 面试陪练平台", version="0.1.0")
+from fastapi import FastAPI
+
+from app.db import init_db
+from app.models.interview import Interview  # noqa: F401  ← 必须导入！
+from app.routers import ai, interviews
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """应用启动时执行，退出时清理"""
+    init_db()
+    yield
+
+
+app = FastAPI(title="AI 面试陪练平台", version="0.1.0", lifespan=lifespan)
+
+app.include_router(ai.router)
 app.include_router(interviews.router)
-app.include_router(ai.router)               
+
 
 @app.get("/health")
 def health():
-    """健康检查：给监控、Docker、CI 用的探针接口"""
     return {"status": "ok", "service": "ai-interview-coach"}
 
 
