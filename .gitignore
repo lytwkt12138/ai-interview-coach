@@ -24,3 +24,6 @@ Thumbs.db
 # 本地数据与日志
 *.log
 *.sqlite3
+
+# Office 临时锁文件
+~$*
