@@ -54,3 +54,10 @@ def client():
     app.dependency_overrides[get_session] = get_test_session
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+from app.core.config import settings
+
+@pytest.fixture(autouse=True)
+def disable_real_llm(monkeypatch):
+    """所有测试默认禁用真实 LLM：快、免费、结果确定。"""
+    monkeypatch.setattr(settings, "llm_api_key", "")
