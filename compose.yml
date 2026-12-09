@@ -1,4 +1,5 @@
 services:
+  # ============ 数据库：面试记录存在这里 ============
   db:
     image: postgres:16-alpine
     container_name: coach-db
@@ -16,6 +17,22 @@ services:
       timeout: 3s
       retries: 5
 
+  # ============ 缓存：算过的 AI 答案存在这里 ============
+  redis:
+    image: redis:7-alpine
+    container_name: coach-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata:/data
+    command: redis-server --appendonly yes
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  # ============ 你的应用 ============
   api:
     build: .
     container_name: coach-api
@@ -26,6 +43,7 @@ services:
     environment:
       APP_ENV: dev
       DATABASE_URL: postgresql+psycopg://coach:coach_dev_pwd@db:5432/interview_coach
+      REDIS_URL: redis://redis:6379/0
     depends_on:
       db:
         condition: service_healthy
@@ -41,5 +59,7 @@ services:
       timeout: 3s
       retries: 3
       start_period: 15s
+
 volumes:
   pgdata:
+  redisdata:
