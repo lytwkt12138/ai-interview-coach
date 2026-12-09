@@ -8,6 +8,7 @@
 
 import json
 import logging
+import re
 
 from openai import OpenAI
 
@@ -44,22 +45,47 @@ def _mock_questions(job_title: str, count: int) -> list[str]:
     return [q.format(job=job_title) for q in pool[:count]]
 
 
+_LEADING_MARK = re.compile(r"^\s*(?:[-*•]|\d+[.、)])\s*")
+
+
 def _parse_questions(text: str, count: int) -> list[str]:
-    """尽量从模型输出里解析出题目列表（JSON 优先，失败则逐行兜底）。"""
+    """尽量从模型输出里解析出题目列表。
+
+    三层兜底：
+    1. 直接当 JSON 解析
+    2. 去掉 ``` 代码块包裹后再解析
+    3. 逐行兜底（过滤代码块标记、去掉序号前缀）
+    """
+    raw = text.strip()
+
+    # 模型最常见的坏习惯：把 JSON 包进 ```json ... ```
+    if raw.startswith("```"):
+        raw = re.sub(r"^```[a-zA-Z]*\s*", "", raw)
+        raw = re.sub(r"```\s*$", "", raw).strip()
+
+    data = None
     try:
-        data = json.loads(text)
-        if isinstance(data, dict) and isinstance(data.get("questions"), list):
-            items = [str(x).strip() for x in data["questions"] if str(x).strip()]
-            if items:
-                return items[:count]
-        if isinstance(data, list):
-            return [str(x).strip() for x in data if str(x).strip()][:count]
+        data = json.loads(raw)
     except json.JSONDecodeError:
         logger.warning("模型输出不是合法 JSON，改用逐行解析：%s", text[:200])
 
-    lines = [ln.strip(" -•\t") for ln in text.splitlines() if ln.strip()]
-    return lines[:count]
+    if isinstance(data, dict) and isinstance(data.get("questions"), list):
+        items = [str(x).strip() for x in data["questions"] if str(x).strip()]
+        if items:
+            return items[:count]
 
+    if isinstance(data, list):
+        items = [str(x).strip() for x in data if str(x).strip()]
+        if items:
+            return items[:count]
+
+    # 逐行兜底：去掉 "1. " / "- " 这类前缀，跳过 ``` 标记行
+    lines = []
+    for line in raw.splitlines():
+        cleaned = _LEADING_MARK.sub("", line).strip()
+        if cleaned and not cleaned.startswith("```"):
+            lines.append(cleaned)
+    return lines[:count]
 
 def generate_questions(job_title: str, jd: str, count: int = 3) -> list[str]:
     """根据岗位和 JD 生成面试题。"""

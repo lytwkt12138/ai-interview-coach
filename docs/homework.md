@@ -91,7 +91,85 @@ python -c "from app.services.ai import generate_questions; print(generate_questi
 
 ---
 
-# Day 2 · （待布置）
+# Day 2 · 2026-12-09 —— 测试隔离与覆盖率
+
+## A 巩固（10 分钟，每题 2~3 句话）
+
+1. 测试为什么**不能**连开发库？说出两个具体后果。
+2. `app.dependency_overrides` 是什么？为什么测试结束后必须 `clear()`？
+3. 用"穿过几层"来区分：集成测试和单元测试，各自穿过了哪些层？
+4. 测试里为什么必须禁用真实 LLM？不禁用会发生什么？
+5. `TRUNCATE TABLE interviews RESTART IDENTITY CASCADE` 里 `RESTART IDENTITY` 有什么用？
+6. 覆盖率 100% 是否等于测试质量高？举例说明为什么不是。
+
+## B 动手（必做，跑通 + 提交）
+
+**B1. 补 `/` 接口的测试**（当前 `main.py:30` 未覆盖）
+
+在 `tests/test_api.py` 里加一条测试，访问 `GET /`，断言：
+- 状态码 200
+- 返回体里有 `message` 字段，且内容是"欢迎使用 AI 面试陪练平台"
+
+**B2. 给解析函数补 3 个单元测试**（当前 `services/ai.py:49-61` 未覆盖）
+
+新建 `tests/test_ai_parse.py`，直接测 `app.services.ai._parse_questions`（注意是下划线开头的内部函数，需要 import）：
+
+| 用例 | 输入 | 期望 |
+|---|---|---|
+| 正常 JSON | `'{"questions": ["题1", "题2"]}'` | 返回 2 条 |
+| **被代码块包裹** | `'```json\n{"questions": ["题1"]}\n```'` | 返回 1 条（会走兜底分支） |
+| 纯文本列表 | `"1. 第一题\n2. 第二题"` | 返回 2 条 |
+
+> ⚠️ 第二个用例可能暴露真实 bug：如果 `json.loads` 失败后逐行兜底把 ``` 也当成题目，那就是个需要修的问题。**先写测试看结果，再决定修不修。**
+
+**B3. 跑覆盖率，把 TOTAL 提到 ≥ 90%**
+
+```powershell
+docker exec coach-api python -m pytest --cov=app --cov-report=term-missing -o addopts=""
+```
+
+记录三个数字：TOTAL 覆盖率、`app/main.py` 的 Cover、`app/services/ai.py` 的 Cover。
+
+**B4. 确认隔离仍然成立**
+
+```powershell
+docker exec coach-db psql -U coach -d interview_coach -c "select count(*) from interviews;"
+```
+
+必须是 `1`。
+
+## C 加分（选做）
+
+**C1. 用 `monkeypatch` 伪造 OpenAI 客户端，覆盖真实调用路径**
+
+目标：让 `services/ai.py` 的 `73-98` 行也被测到，但**不花钱、不联网**。
+
+思路：
+1. 写一个假类，它的 `.chat.completions.create()` 返回一个对象，该对象的 `.choices[0].message.content` 是一个 JSON 字符串
+2. 用 `monkeypatch.setattr` 把 `app.services.ai.OpenAI` 换成返回这个假类的函数
+3. 同时把 `settings.llm_api_key` 设成非空（绕过 Mock 分支）
+4. 断言 `generate_questions` 返回解析后的题目
+
+**思考题**：为什么不直接调真 API 来覆盖这段？
+
+**C2. 观察 422 与 400 的分界**
+
+给 `/api/ai/questions` 发一条 `count=0` 的请求，记录实际返回的状态码。
+
+然后回答：为什么业务层里 `if count < 1: raise BusinessError` 这条分支**永远走不到**？（提示：看 `schemas.py` 里 `count` 的 `Field` 约束）
+
+---
+
+## 讲评安排
+
+明天开头我会：
+1. 抽查 A 部分，重点讲第 2、4、6 题
+2. 看 B2 第二个用例的结果——如果兜底逻辑有问题，我们当场修
+3. 讲 C1 的思考题和 C2 的分界
+
+---
+
+# Day 3 · （待布置）
 
 ---
 
