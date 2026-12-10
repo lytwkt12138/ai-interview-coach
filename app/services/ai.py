@@ -16,6 +16,8 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+from app.cache import cache_get, cache_set, make_cache_key
+
 
 class BusinessError(ValueError):
     """业务层自己的异常类型，不依赖任何 Web 框架。"""
@@ -39,6 +41,8 @@ _MOCK_TEST = [
     "页面元素频繁变动时，你的 E2E 用例怎么维护？",
 ]
 
+# 缓存保质期：1 小时（秒）
+_CACHE_TTL = 3600
 
 def _mock_questions(job_title: str, count: int) -> list[str]:
     pool = _MOCK_TEST if "测试" in job_title else _MOCK_DEV
@@ -88,14 +92,24 @@ def _parse_questions(text: str, count: int) -> list[str]:
     return lines[:count]
 
 def generate_questions(job_title: str, jd: str, count: int = 3) -> list[str]:
-    """根据岗位和 JD 生成面试题。"""
+    """根据岗位和 JD 生成面试题（带缓存）。"""
     if count < 1:
         raise BusinessError("count 必须大于 0")
 
+    # Mock 模式不写缓存：假数据不耗时，且避免测试之间串数据
     if not settings.llm_enabled:
         logger.info("LLM 配置不完整，使用 Mock 数据")
         return _mock_questions(job_title, count)
 
+    # ---------- ① 先查柜子 ----------
+    cache_key = make_cache_key(job_title, jd, count)
+    cached = cache_get(cache_key)
+    if cached is not None:
+        logger.info("缓存命中：%s", cache_key)
+        return cached
+
+    # ---------- ② 柜子里没有 → 问 AI ----------
+    logger.info("缓存未命中，调用 LLM：%s", cache_key)
     client = OpenAI(
         api_key=settings.llm_api_key,
         base_url=settings.llm_base_url,
@@ -121,4 +135,7 @@ def generate_questions(job_title: str, jd: str, count: int = 3) -> list[str]:
     questions = _parse_questions(text, count)
     if not questions:
         raise BusinessError("AI 返回内容为空")
+
+    # ---------- ③ 把答案抄进柜子 ----------
+    cache_set(cache_key, questions, ttl=_CACHE_TTL)
     return questions
