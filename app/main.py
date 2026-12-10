@@ -1,3 +1,4 @@
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -5,6 +6,12 @@ from fastapi import FastAPI
 from app.db import init_db
 from app.models.interview import Interview  # noqa: F401  ← 必须导入！
 from app.routers import ai, interviews
+
+# 配置根 logger：否则我们自己写的 logger.info 会被默认的 WARNING 级别静默丢弃
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(levelname)s %(name)s: %(message)s",
+)
 
 
 @asynccontextmanager
