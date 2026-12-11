@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch: 
 
 # 全局最小权限：只需要读代码
 permissions:
