@@ -5,9 +5,14 @@ on:
     branches: [main]
   pull_request:
 
+# 最小权限：CI 只需要读代码，不需要写
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     services:
       postgres:
@@ -17,7 +22,9 @@ jobs:
           POSTGRES_PASSWORD: coach_dev_pwd
           POSTGRES_DB: interview_coach_test
         ports:
-          - 5432:5432
+          # 宿主机用 15432，避开本地开发库的 5432
+          # （注意：55432 落在 Windows 的 Hyper-V 保留端口段里，绑不上）
+          - 15432:5432
         options: >-
           --health-cmd "pg_isready -U coach -d interview_coach_test"
           --health-interval 5s
@@ -32,6 +39,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          # 自动缓存 pip 下载的包，依赖不变就不重新下载
+          cache: "pip"
 
       - name: 安装依赖
         run: |
@@ -40,12 +49,13 @@ jobs:
 
       - name: 跑测试
         env:
-          TEST_DATABASE_URL: postgresql+psycopg://coach:coach_dev_pwd@localhost:5432/interview_coach_test
+          TEST_DATABASE_URL: postgresql+psycopg://coach:coach_dev_pwd@localhost:15432/interview_coach_test
         run: |
           python -m pytest --cov=app --cov-report=term-missing
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: test
     steps:
       - name: 拉取代码
