@@ -12,15 +12,11 @@ import re
 
 from openai import OpenAI
 
+from app.cache import cache_get, cache_set, make_cache_key
 from app.core.config import settings
+from app.core.exceptions import BusinessError
 
 logger = logging.getLogger(__name__)
-
-from app.cache import cache_get, cache_set, make_cache_key
-
-
-class BusinessError(ValueError):
-    """业务层自己的异常类型，不依赖任何 Web 框架。"""
 
 
 _SYSTEM_PROMPT = (

@@ -32,7 +32,7 @@ def create_tables():
 def _truncate_all() -> None:
     """清空所有表并重置自增 id。"""
     with Session(test_engine) as session:
-        session.exec(text("TRUNCATE TABLE interviews RESTART IDENTITY CASCADE"))
+        session.exec(text("TRUNCATE TABLE interviews, practices RESTART IDENTITY CASCADE"))
         session.commit()
 
 

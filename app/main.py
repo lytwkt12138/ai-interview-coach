@@ -7,7 +7,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.db import init_db
 from app.models.interview import Interview  # noqa: F401  ← 必须导入！
-from app.routers import ai, interviews
+from app.models.practice import Practice  # noqa: F401  ← 必须导入！
+from app.routers import ai, interviews, practices
 
 # 配置根 logger：否则我们自己写的 logger.info 会被默认的 WARNING 级别静默丢弃
 logging.basicConfig(
@@ -36,6 +37,7 @@ app.add_middleware(
 
 app.include_router(ai.router)
 app.include_router(interviews.router)
+app.include_router(practices.router)
 
 
 @app.get("/health")

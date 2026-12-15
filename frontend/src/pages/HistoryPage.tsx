@@ -1,14 +1,18 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 
-import { ApiError, deleteInterview, listInterviews, type InterviewRecord } from "../lib/api";
+import {
+  ApiError,
+  deletePractice,
+  listPractices,
+  type PracticeRecord,
+} from "../lib/api";
 
 /**
- * 历史页（Day 1 版本 + 可展开详情）
+ * 历史页（练习记录）
  * --------------------------------------------------
- * 数据源：GET /api/interviews
- * 状态：loading / error / empty / list
- * 交互：点击「查看完整 JD」展开完整内容与简历要点
+ * 数据源：GET /api/practices
+ * 每条显示：岗位、时间、总分、整体评价；可展开看逐题答案与评语；可删除
  */
 
 const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
@@ -19,31 +23,11 @@ const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
 type LoadState = "loading" | "error" | "ready";
 
 export default function HistoryPage() {
-  const [records, setRecords] = useState<InterviewRecord[]>([]);
+  const [records, setRecords] = useState<PracticeRecord[]>([]);
   const [state, setState] = useState<LoadState>("loading");
   const [errorMessage, setErrorMessage] = useState("");
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [actionError, setActionError] = useState("");
-
-  async function handleDelete(record: InterviewRecord) {
-    const confirmed = window.confirm(
-      `删除「${record.job_title}」这条记录？此操作不可撤销。`,
-    );
-    if (!confirmed) return;
-
-    setDeletingId(record.id);
-    setActionError("");
-    try {
-      await deleteInterview(record.id);
-      setRecords((list) => list.filter((item) => item.id !== record.id));
-    } catch (error) {
-      setActionError(
-        error instanceof ApiError ? error.message : "删除失败，请稍后重试",
-      );
-    } finally {
-      setDeletingId(null);
-    }
-  }
 
   useEffect(() => {
     let cancelled = false;
@@ -51,7 +35,7 @@ export default function HistoryPage() {
     async function load() {
       setState("loading");
       try {
-        const data = await listInterviews();
+        const data = await listPractices();
         if (cancelled) return;
         setRecords(data);
         setState("ready");
@@ -70,6 +54,26 @@ export default function HistoryPage() {
     };
   }, []);
 
+  async function handleDelete(record: PracticeRecord) {
+    const confirmed = window.confirm(
+      `删除「${record.job_title}」这次练习记录？此操作不可撤销。`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(record.id);
+    setActionError("");
+    try {
+      await deletePractice(record.id);
+      setRecords((list) => list.filter((item) => item.id !== record.id));
+    } catch (error) {
+      setActionError(
+        error instanceof ApiError ? error.message : "删除失败，请稍后重试",
+      );
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <div>
       <header className="mb-8">
@@ -77,7 +81,7 @@ export default function HistoryPage() {
           历史记录
         </h1>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-600 sm:text-base">
-          这里保存你每次练习的岗位与 JD，点开可以看完整内容。
+          每次练习的评分结果都在这里，点开可以回看你的答案和评语。
         </p>
       </header>
 
@@ -137,7 +141,7 @@ function EmptyState() {
     <div className="rounded-lg border border-dashed border-slate-300 px-6 py-10 text-center">
       <p className="text-sm font-medium text-slate-600">还没有练习记录</p>
       <p className="mt-1 text-xs text-slate-500">
-        去「出题」页粘贴一份 JD，开始第一次练习
+        去「出题」页生成题目，答题并评分后保存，就会出现在这里
       </p>
       <Link
         to="/"
@@ -154,8 +158,8 @@ function RecordList({
   onDelete,
   deletingId,
 }: {
-  records: InterviewRecord[];
-  onDelete: (record: InterviewRecord) => void;
+  records: PracticeRecord[];
+  onDelete: (record: PracticeRecord) => void;
   deletingId: number | null;
 }) {
   return (
@@ -179,18 +183,17 @@ function RecordList({
   );
 }
 
-/** 单条记录：默认折叠（JD 截两行），点按钮展开完整内容 */
 function RecordItem({
   record,
   onDelete,
   deleting,
 }: {
-  record: InterviewRecord;
-  onDelete: (record: InterviewRecord) => void;
+  record: PracticeRecord;
+  onDelete: (record: PracticeRecord) => void;
   deleting: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const panelId = `record-details-${record.id}`;
+  const panelId = `practice-details-${record.id}`;
 
   return (
     <li className="rounded-lg border border-slate-200 bg-white shadow-sm transition-colors hover:border-slate-300">
@@ -204,6 +207,15 @@ function RecordItem({
           </time>
         </div>
 
+        <div className="mt-2 flex flex-wrap items-baseline gap-2">
+          <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-700">
+            总分 {record.total_score}
+          </span>
+          <span className="text-xs text-slate-500">
+            共 {record.items.length} 题
+          </span>
+        </div>
+
         <p
           className={
             expanded
@@ -211,7 +223,7 @@ function RecordItem({
               : "mt-2 line-clamp-2 text-sm leading-relaxed text-slate-600"
           }
         >
-          {record.jd}
+          {record.summary}
         </p>
 
         <div className="mt-3 flex items-center justify-between gap-3">
@@ -222,7 +234,7 @@ function RecordItem({
             onClick={() => setExpanded((value) => !value)}
             className="inline-flex items-center gap-1 rounded text-xs font-medium text-brand-700 underline-offset-4 hover:text-brand-800 hover:underline focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:outline-none"
           >
-            {expanded ? "收起" : "查看完整 JD"}
+            {expanded ? "收起详情" : "查看详情"}
             <span aria-hidden="true">{expanded ? "↑" : "↓"}</span>
           </button>
 
@@ -237,16 +249,50 @@ function RecordItem({
         </div>
 
         {expanded && (
-          <div
-            id={panelId}
-            className="mt-3 space-y-3 rounded-md bg-slate-50 p-3"
-          >
+          <div id={panelId} className="mt-3 space-y-3 rounded-md bg-slate-50 p-3">
             <div>
-              <p className="text-xs font-medium text-slate-500">简历要点</p>
+              <p className="text-xs font-medium text-slate-500">职位描述（JD）</p>
               <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
-                {record.resume_summary}
+                {record.jd}
               </p>
             </div>
+
+            <div>
+              <p className="text-xs font-medium text-slate-500">
+                整体评价
+              </p>
+              <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">
+                {record.summary}
+              </p>
+            </div>
+
+            <div>
+              <p className="text-xs font-medium text-slate-500">逐题答案与评语</p>
+              <ol className="mt-2 space-y-3">
+                {record.items.map((item, index) => (
+                  <li
+                    key={item.question}
+                    className="rounded-md border border-slate-200 bg-white p-3"
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="text-sm font-medium leading-relaxed text-slate-900">
+                        {index + 1}. {item.question}
+                      </p>
+                      <span className="shrink-0 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold tabular-nums text-brand-700">
+                        {item.score} 分
+                      </span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-slate-600">
+                      {item.answer}
+                    </p>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-700">
+                      {item.comment}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </div>
+
             <p className="text-xs text-slate-500">记录 ID：{record.id}</p>
           </div>
         )}

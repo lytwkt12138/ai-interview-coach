@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import { ApiError, generateQuestions } from "../lib/api";
 
@@ -24,6 +25,22 @@ export default function GeneratePage() {
   const [questions, setQuestions] = useState<string[]>([]);
   const [status, setStatus] = useState<Status>("idle");
   const [errorMessage, setErrorMessage] = useState("");
+  const navigate = useNavigate();
+
+  async function handleStartPractice() {
+    const draft = {
+      jobTitle: jobTitle.trim(),
+      jd: jd.trim(),
+      questions,
+    };
+    // 存到 localStorage：刷新页面/直接输网址也能恢复
+    try {
+      localStorage.setItem("practice:draft", JSON.stringify(draft));
+    } catch {
+      // 隐私模式等可能禁用 storage，忽略即可（路由 state 仍可工作）
+    }
+    navigate("/practice", { state: draft });
+  }
 
   const isLoading = status === "loading";
   const canSubmit = jobTitle.trim().length >= 2 && jd.trim().length >= 10;
@@ -162,7 +179,11 @@ export default function GeneratePage() {
         {status === "loading" && <LoadingState />}
         {status === "error" && <ErrorState message={errorMessage} />}
         {status === "success" && (
-          <QuestionList jobTitle={jobTitle.trim()} questions={questions} />
+          <QuestionList
+            jobTitle={jobTitle.trim()}
+            questions={questions}
+            onStart={handleStartPractice}
+          />
         )}
       </section>
     </div>
@@ -218,9 +239,11 @@ function ErrorState({ message }: { message: string }) {
 function QuestionList({
   jobTitle,
   questions,
+  onStart,
 }: {
   jobTitle: string;
   questions: string[];
+  onStart: () => void;
 }) {
   return (
     <div>
@@ -245,9 +268,18 @@ function QuestionList({
         ))}
       </ol>
 
-      <p className="mt-4 text-xs text-slate-500">
-        基于岗位「{jobTitle}」生成
-      </p>
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-slate-500">
+          基于岗位「{jobTitle}」生成
+        </p>
+        <button
+          type="button"
+          onClick={onStart}
+          className="inline-flex items-center justify-center rounded-md bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 focus-visible:outline-none"
+        >
+          开始答题 →
+        </button>
+      </div>
     </div>
   );
 }

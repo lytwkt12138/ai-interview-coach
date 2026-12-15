@@ -130,3 +130,73 @@ export async function listInterviews(): Promise<InterviewRecord[]> {
 export async function deleteInterview(id: number): Promise<void> {
   await request<void>(`/api/interviews/${id}`, { method: "DELETE" });
 }
+
+/* ================= 评分与练习 ================= */
+
+export type AnswerItem = {
+  question: string;
+  answer: string;
+};
+
+export type ScoreRequest = {
+  job_title: string;
+  jd: string;
+  items: AnswerItem[];
+};
+
+export type ItemScore = {
+  question: string;
+  answer: string;
+  score: number;
+  comment: string;
+};
+
+export type ScoreResponse = {
+  total_score: number;
+  summary: string;
+  items: ItemScore[];
+};
+
+export type PracticeRecord = {
+  id: number;
+  job_title: string;
+  jd: string;
+  items: ItemScore[];
+  total_score: number;
+  summary: string;
+  created_at: string;
+};
+
+/** 提交答案，获取 AI 评分（不存库） */
+export async function scoreAnswers(
+  payload: ScoreRequest,
+): Promise<ScoreResponse> {
+  return request<ScoreResponse>("/api/ai/score", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** 保存一次练习（题目、答案、评分结果） */
+export async function savePractice(payload: {
+  job_title: string;
+  jd: string;
+  result: ScoreResponse;
+}): Promise<PracticeRecord> {
+  return request<PracticeRecord>("/api/practices", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** 列出练习历史（新的在前） */
+export async function listPractices(): Promise<PracticeRecord[]> {
+  return request<PracticeRecord[]>("/api/practices");
+}
+
+/** 删除一条练习记录 */
+export async function deletePractice(id: number): Promise<void> {
+  await request<void>(`/api/practices/${id}`, { method: "DELETE" });
+}
