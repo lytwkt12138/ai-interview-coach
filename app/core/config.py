@@ -23,6 +23,10 @@ class Settings(BaseSettings):
     # 允许跨域访问的前端地址（逗号分隔）
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
 
+    # 接口限流（Redis 计数器，按客户端 IP + 接口分组）
+    rate_limit_enabled: bool = True
+    rate_limit_per_minute: int = 60
+
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

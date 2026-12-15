@@ -28,6 +28,11 @@ def _client() -> redis.Redis:
     return redis.Redis(connection_pool=_pool)
 
 
+def get_redis() -> redis.Redis:
+    """对外的客户端获取入口（连接池复用）。"""
+    return _client()
+
+
 def cache_get(key: str):
     """读缓存。读不到、或 Redis 挂了，都返回 None。"""
     try:

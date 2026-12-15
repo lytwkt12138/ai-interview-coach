@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.core.exceptions import BusinessError
+from app.core.rate_limit import rate_limit_for
 from app.schemas import (
     QuestionRequest,
     QuestionResponse,
@@ -12,7 +13,11 @@ from app.services import ai, scoring
 router = APIRouter(prefix="/api/ai", tags=["ai"])
 
 
-@router.post("/questions", response_model=QuestionResponse)
+@router.post(
+    "/questions",
+    response_model=QuestionResponse,
+    dependencies=[Depends(rate_limit_for("questions"))],
+)
 def create_questions(payload: QuestionRequest) -> QuestionResponse:
     """生成面试题（业务逻辑在 services/ai.py）"""
     try:
@@ -26,7 +31,11 @@ def create_questions(payload: QuestionRequest) -> QuestionResponse:
     return QuestionResponse(questions=questions)
 
 
-@router.post("/score", response_model=ScoreResponse)
+@router.post(
+    "/score",
+    response_model=ScoreResponse,
+    dependencies=[Depends(rate_limit_for("score"))],
+)
 def create_score(payload: ScoreRequest) -> ScoreResponse:
     """逐题评分（业务逻辑在 services/scoring.py）"""
     try:

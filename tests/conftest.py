@@ -61,3 +61,9 @@ from app.core.config import settings
 def disable_real_llm(monkeypatch):
     """所有测试默认禁用真实 LLM：快、免费、结果确定。"""
     monkeypatch.setattr(settings, "llm_api_key", "")
+
+
+@pytest.fixture(autouse=True)
+def disable_rate_limit(monkeypatch):
+    """所有测试默认关闭限流；限流测试会自己打开。"""
+    monkeypatch.setattr(settings, "rate_limit_enabled", False)
