@@ -38,3 +38,16 @@ def get_interview(
     if record is None:
         raise HTTPException(status_code=404, detail="面试记录不存在")
     return record
+
+
+@router.delete("/{interview_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_interview(
+    interview_id: int,
+    session: Session = Depends(get_session),
+) -> None:
+    """按 id 删除一条记录。成功返回 204（无响应体）。"""
+    record = session.get(Interview, interview_id)
+    if record is None:
+        raise HTTPException(status_code=404, detail="面试记录不存在")
+    session.delete(record)
+    session.commit()

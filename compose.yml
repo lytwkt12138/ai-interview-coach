@@ -37,7 +37,9 @@ services:
     build: .
     container_name: coach-api
     env_file:
-      - .env
+      # required: false —— 没有 .env 也能启动（LLM 会自动降级为 Mock）
+      - path: .env
+        required: false
     ports:
       - "8000:8000"
     environment:
@@ -59,6 +61,17 @@ services:
       timeout: 3s
       retries: 3
       start_period: 15s
+
+  # ============ 前端：nginx 托管构建产物，并把 /api 反代到 api ============
+  frontend:
+    build: ./frontend
+    container_name: coach-web
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
 
 volumes:
   pgdata:

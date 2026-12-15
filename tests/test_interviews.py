@@ -52,3 +52,19 @@ def test_create_interview_reports_which_field_failed(client):
     errors = {tuple(e["loc"]): e for e in response.json()["detail"]}
     assert ("body", "jd") in errors
     assert errors[("body", "jd")]["type"] == "string_too_short"
+
+
+def test_delete_interview_returns_204_and_removes_record(client):
+    created = client.post("/api/interviews", json=make_payload()).json()
+
+    response = client.delete(f"/api/interviews/{created['id']}")
+
+    assert response.status_code == 204
+    assert client.get(f"/api/interviews/{created['id']}").status_code == 404
+
+
+def test_delete_missing_interview_returns_404(client):
+    response = client.delete("/api/interviews/999")
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "面试记录不存在"

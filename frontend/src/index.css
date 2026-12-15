@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+/*
+  设计 token（Tailwind v4 的 @theme）
+  --------------------------------------------------
+  规则：所有颜色/字体只能从这里取，不在组件里写死十六进制。
+  为什么：保证同一套界面里"主色"永远一致，改一处全局生效。
+*/
+@theme {
+  /* 字体栈：中文优先用系统黑体，零加载成本 */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI",
+    "Microsoft YaHei", "PingFang SC", sans-serif;
+
+  /* 品牌主色（蓝）——只用于主操作和焦点态 */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-300: #93c5fd;
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+  --color-brand-900: #1e3a8a;
+}

@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     llm_base_url: str = ""
     llm_model: str = ""
 
+    # 允许跨域访问的前端地址（逗号分隔）
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
     @property
     def llm_enabled(self) -> bool:
         """三项齐全才走真模型，否则自动降级 Mock。"""
