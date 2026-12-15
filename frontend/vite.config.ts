@@ -7,10 +7,10 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    // 开发期把 /api 转发给后端，前端代码里就能用相对路径
+    // 开发期把 /api 转发给后端（用 IP 而非 localhost，避免 IPv6 解析差异）
     proxy: {
       "/api": {
-        target: "http://localhost:8000",
+        target: process.env.E2E_PROXY_TARGET ?? "http://127.0.0.1:8000",
         changeOrigin: true,
       },
     },

@@ -1,0 +1,42 @@
+# ============================================================
+# 生产模式覆盖配置（与 compose.yml 叠加使用）：
+#   docker compose -f compose.yml -f compose.prod.yml up -d --build
+#
+# 与开发模式的区别：
+#   1. api 不挂载源码、去掉 --reload（用镜像里的代码）
+#   2. 数据库 / Redis 端口只绑定 127.0.0.1（不暴露公网）
+#   3. api 端口也只绑定 127.0.0.1（外部统一走 nginx :80）
+#   4. 前端对外端口改为 80
+#
+# 数据库密码：在项目根目录 .env 里加 POSTGRES_PASSWORD（不要用默认弱密码）
+#   ⚠️ 密码只在数据卷首次初始化时生效；改密码需同步处理已有数据卷
+# ============================================================
+services:
+  db:
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coach_dev_pwd}
+    ports: !override
+      - "127.0.0.1:5432:5432"
+
+  redis:
+    ports: !override
+      - "127.0.0.1:6379:6379"
+
+  api:
+    environment:
+      APP_ENV: prod
+      DATABASE_URL: postgresql+psycopg://coach:${POSTGRES_PASSWORD:-coach_dev_pwd}@db:5432/interview_coach
+    volumes: !reset []
+    command: !override
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+    ports: !override
+      - "127.0.0.1:8000:8000"
+
+  frontend:
+    ports: !override
+      - "80:80"
