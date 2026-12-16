@@ -170,10 +170,11 @@ function RecordList({
       </div>
 
       <ul className="space-y-3">
-        {records.map((record) => (
+        {records.map((record, index) => (
           <RecordItem
             key={record.id}
             record={record}
+            position={index + 1}
             onDelete={onDelete}
             deleting={deletingId === record.id}
           />
@@ -185,10 +186,12 @@ function RecordList({
 
 function RecordItem({
   record,
+  position,
   onDelete,
   deleting,
 }: {
   record: PracticeRecord;
+  position: number;
   onDelete: (record: PracticeRecord) => void;
   deleting: boolean;
 }) {
@@ -208,6 +211,9 @@ function RecordItem({
         </div>
 
         <div className="mt-2 flex flex-wrap items-baseline gap-2">
+          <span className="text-xs font-medium tabular-nums text-slate-500">
+            第 {position} 条
+          </span>
           <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-brand-700">
             总分 {record.total_score}
           </span>
@@ -293,7 +299,9 @@ function RecordItem({
               </ol>
             </div>
 
-            <p className="text-xs text-slate-500">记录 ID：{record.id}</p>
+            <p className="text-xs text-slate-500">
+              记录编号：#{record.id}（数据库主键；删除记录后编号可能不连续）
+            </p>
           </div>
         )}
       </div>

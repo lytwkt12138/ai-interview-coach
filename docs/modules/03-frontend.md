@@ -94,9 +94,9 @@ navigate("/practice", { state: draft });                         // 立即带到
 ```
 挂载后 useEffect → listPractices()
 状态：loading(骨架) / error(红色) / ready
-列表：每条卡片 = 岗位 + 时间 + 总分徽章 + 共几题 + 总结(截2行)
+列表：每条卡片 = 序号「第 N 条」（按位置，删除后重排） + 岗位 + 时间 + 总分徽章 + 共几题 + 总结(截2行)
 「查看详情」：aria-expanded 切换
-     展示完整 JD、整体评价、逐题答案与评语、记录 ID
+     展示完整 JD、整体评价、逐题答案与评语、记录编号（数据库主键，删除后可能不连续）
 「删除」：window.confirm 确认 → deletePractice(id) → 本地 records 过滤掉该条
 空状态：虚线框「还没有练习记录」+「去出题」
 ```

@@ -66,3 +66,20 @@ def test_delete_missing_practice_returns_404(client):
 
     assert response.status_code == 404
     assert response.json()["detail"] == "练习记录不存在"
+
+
+def test_deleted_ids_are_not_reused(client):
+    """数据库自增主键不会被复用：删除后新记录的 id 继续往上走。
+
+    这条测试记录的是 PostgreSQL 的行为，避免以后有人误以为
+    “列表里第几条就该是 id 几”，把主键当成列表序号去“修复”。
+    """
+    first = client.post("/api/practices", json=make_practice_payload()).json()
+    second = client.post("/api/practices", json=make_practice_payload()).json()
+    assert (first["id"], second["id"]) == (1, 2)
+
+    client.delete(f"/api/practices/{first['id']}")
+
+    third = client.post("/api/practices", json=make_practice_payload()).json()
+    assert third["id"] == 3
+    assert client.get("/api/practices").json()[0]["id"] == 3
