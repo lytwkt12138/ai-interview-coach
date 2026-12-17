@@ -8,43 +8,14 @@ import {
   type PracticeRecord,
   type ScoreResponse,
 } from "../lib/api";
+import { clearDraft, loadDraft } from "../lib/draft";
 
 /**
  * 答题页
  * --------------------------------------------------
  * 流程：接收出题页的题目 → 逐题作答 → 提交 AI 评分 → 展示结果 → 保存到历史
- * 题目来源优先级：路由 state（来自出题页） → localStorage（刷新/直接打开也能恢复）
+ * 题目来源：路由 state（来自出题页） → sessionStorage 草稿（刷新可恢复，2 小时过期）
  */
-
-type Draft = {
-  jobTitle: string;
-  jd: string;
-  questions: string[];
-};
-
-function isValidDraft(value: unknown): value is Draft {
-  if (!value || typeof value !== "object") return false;
-  const d = value as Partial<Draft>;
-  return (
-    typeof d.jobTitle === "string" &&
-    typeof d.jd === "string" &&
-    Array.isArray(d.questions) &&
-    d.questions.length > 0 &&
-    d.questions.every((q) => typeof q === "string")
-  );
-}
-
-function loadDraft(state: unknown): Draft | null {
-  if (isValidDraft(state)) return state;
-  try {
-    const raw = localStorage.getItem("practice:draft");
-    if (!raw) return null;
-    const parsed: unknown = JSON.parse(raw);
-    return isValidDraft(parsed) ? parsed : null;
-  } catch {
-    return null;
-  }
-}
 
 export default function PracticePage() {
   const location = useLocation();
@@ -123,6 +94,8 @@ export default function PracticePage() {
         result,
       });
       setSaved(record);
+      // 练习已入历史，草稿即被消费：清掉后答题页不再残留这次练习
+      clearDraft();
     } catch (error) {
       setSaveError(
         error instanceof ApiError ? error.message : "保存失败，请稍后重试",

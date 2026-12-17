@@ -70,22 +70,22 @@
 
 # 2. 技术栈与选型
 
-| 层 | 技术 | 为什么选它（面试可以讲） |
-|---|---|---|
-| 后端语言 | Python 3.13 | AI 生态最全 |
-| Web 框架 | FastAPI | 自动生成接口文档 `/docs`，基于类型自动校验 |
-| 数据校验 | Pydantic | 请求/响应结构化 + 自动 422 拦截 |
-| ORM | SQLModel | 作者是 FastAPI 作者，表模型和 Pydantic 一家 |
-| 数据库 | PostgreSQL 16 | 主流、稳定、功能强（JSONB、事务、索引） |
-| 缓存 | Redis 7 | 内存级读写；做缓存（TTL）和限流（INCR） |
-| LLM | DeepSeek（OpenAI 兼容协议） | 换厂商只改 `LLM_BASE_URL` 和 `LLM_MODEL` |
-| 前端框架 | React 19 + TypeScript | 主流、类型安全 |
-| 构建 | Vite 7 | 秒级热更新 |
-| 样式 | Tailwind CSS v4 | 类名即样式；`@theme` 集中管理颜色/字体 |
-| 路由 | React Router 7 | 多页面导航、URL 直达、刷新不 404 |
-| 容器 | Docker + Compose | 一键启动四个服务 |
-| 测试 | pytest + pytest-cov + Playwright | 单元/集成/端到端全覆盖 |
-| CI/CD | GitHub Actions + GHCR | 推代码自动测、自动构建镜像 |
+| 层      | 技术                               | 为什么选它（面试可以讲）                       |
+| ------ | -------------------------------- | ---------------------------------- |
+| 后端语言   | Python 3.13                      | AI 生态最全                            |
+| Web 框架 | FastAPI                          | 自动生成接口文档 `/docs`，基于类型自动校验          |
+| 数据校验   | Pydantic                         | 请求/响应结构化 + 自动 422 拦截               |
+| ORM    | SQLModel                         | 作者是 FastAPI 作者，表模型和 Pydantic 一家    |
+| 数据库    | PostgreSQL 16                    | 主流、稳定、功能强（JSONB、事务、索引）             |
+| 缓存     | Redis 7                          | 内存级读写；做缓存（TTL）和限流（INCR）            |
+| LLM    | DeepSeek（OpenAI 兼容协议）            | 换厂商只改 `LLM_BASE_URL` 和 `LLM_MODEL` |
+| 前端框架   | React 19 + TypeScript            | 主流、类型安全                            |
+| 构建     | Vite 7                           | 秒级热更新                              |
+| 样式     | Tailwind CSS v4                  | 类名即样式；`@theme` 集中管理颜色/字体           |
+| 路由     | React Router 7                   | 多页面导航、URL 直达、刷新不 404               |
+| 容器     | Docker + Compose                 | 一键启动四个服务                           |
+| 测试     | pytest + pytest-cov + Playwright | 单元/集成/端到端全覆盖                       |
+| CI/CD  | GitHub Actions + GHCR            | 推代码自动测、自动构建镜像                      |
 
 ---
 
@@ -333,17 +333,17 @@ if current > 60:
 
 ```ts
 // GeneratePage 点「开始答题」
-localStorage.setItem("practice:draft", JSON.stringify({ jobTitle, jd, questions }));
-navigate("/practice", { state: { jobTitle, jd, questions } });
+const draft = saveDraft({ jobTitle, jd, questions });   // sessionStorage + 2 小时过期时间
+navigate("/practice", { state: draft });
 ```
 
 ```ts
 // PracticePage
 useMemo(() => loadDraft(location.state), [location.state])
-// loadDraft：先用路由 state，没有就回退读 localStorage，并校验结构
+// loadDraft：先用路由 state，没有就回退读 sessionStorage；过期/非法一律当作没有
 ```
 
-**为什么这样**：路由 state 切页就有、但不耐刷新；localStorage 能扛刷新。两者都做才稳。
+**为什么这样**：路由 state 切页就有、但不耐刷新；sessionStorage 能扛刷新且关标签页即清。两者都带 `expiresAt` 时间戳（2 小时），过期自动清理；旧版本写进 localStorage 的残留也会在加载时被清掉。保存成功后调用 `clearDraft()` 消费掉草稿 —— 避免「出题页是空的、答题页却还显示上次的题」。
 
 ## 7.3 所有接口调用集中在 `lib/api.ts`
 
@@ -450,7 +450,7 @@ LLM_MODEL=deepseek-flash
 
 ## 9.4 覆盖率
 
-- 上次结果：**60 passed，96%**
+- 上次结果：**61 passed，95.6%**
 - 读法：`Stmts` 可执行语句数、`Miss` 没执行、`Cover` 百分比、`Missing` 具体行号
 - CI 门禁：`--cov-fail-under=90`
 
@@ -464,10 +464,12 @@ npm run e2e                        # 需要后端 127.0.0.1:8000 已运行
 
 配置在 `frontend/playwright.config.ts`：`webServer` 自动启动 `npm run dev`；baseURL 5173。
 
-**三条用例**：
-1. 主流程：出题→开始答题→刷新（localStorage 恢复）→未答完按钮禁用→作答→评分→保存→历史→展开→删除
+**五条用例**：
+1. 主流程：出题→开始答题→刷新（sessionStorage 恢复）→未答完按钮禁用→作答→评分→保存→历史→展开→删除（并验证保存后草稿被清空）
 2. 答题页空状态（无草稿时显示"还没有题目"+"去出题"）
-3. 历史页：接口造一条记录→页面展开看评语→删除消失
+3. 过期草稿不显示，且旧版 localStorage 残留会被清理
+4. 历史页：接口造一条记录→页面展开看评语→删除消失
+5. 历史页：列表按位置显示“第 N 条”，展开详情显示数据库编号 `#id`
 
 ---
 
@@ -530,7 +532,7 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 |---|---|---|
 | `test` | push main / PR / 手动 | 起临时 PG（服务容器）→ 装 Python → pytest + 覆盖率（≥90%） |
 | `frontend` | 同上 | Node 22 → npm ci → typecheck → build |
-| `e2e` | needs [test, frontend] | 起临时 PG → 启动后端（无 key → Mock）→ npm ci → Chromium → Playwright 3 条 |
+| `e2e` | needs [test, frontend] | 起临时 PG → 启动后端（无 key → Mock）→ npm ci → Chromium → Playwright 5 条 |
 | `build` | needs [test, frontend, e2e] | 构建并推送后端镜像 + 前端镜像到 GHCR（`:${{ github.sha }}` 和 `:latest`） |
 
 **permissions**：全局只读；build job 额外 `packages: write` 推镜像。

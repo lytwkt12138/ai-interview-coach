@@ -68,15 +68,26 @@ frontend/
 **「开始答题 →」做的事（跨页传题）：**
 
 ```ts
-const draft = { jobTitle, jd, questions };
-localStorage.setItem("practice:draft", JSON.stringify(draft));   // 扛刷新
-navigate("/practice", { state: draft });                         // 立即带到下一页
+const draft = saveDraft({ jobTitle, jd, questions });   // sessionStorage + 2 小时过期时间
+navigate("/practice", { state: draft });                // 带时间戳路由 state 立刻带到下一页
 ```
+
+**草稿生命周期（`src/lib/draft.ts`）：**
+
+| 时机 | 行为 |
+|---|---|
+| 点「开始答题 →」 | `saveDraft()` 同时清掉旧版 localStorage 残留、写 sessionStorage（含 `savedAt` / `expiresAt`） |
+| 刷新 `/practice` | 路由 state 或 sessionStorage 恢复，两边都会校验 `expiresAt` |
+| 超过 2 小时 | 自动清掉、当作没有草稿 → 显示空状态 |
+| 保存到历史成功 | `clearDraft()` 消费掉草稿，答题页不再残留本次练习 |
+| 点「去出题」页面加载 | `loadDraft()` 会清掉旧版 localStorage 的 `practice:draft` 残留 |
+
+> **为什么不用 localStorage 永久存**：之前把草稿写 localStorage 且没有过期时间，会出现「出题页是空的、答题页还是上周的题」。现在 sessionStorage + 2 小时过期 + 保存后清空，三管齐下。
 
 ### 3.2 `PracticePage`（答题）
 
 ```
-进入：useMemo(() => loadDraft(location.state)) — 路由 state 优先，其次 localStorage，且校验结构
+进入：useMemo(() => loadDraft(location.state)) — 路由 state 优先，其次 sessionStorage 草稿（2 小时过期）
 无草稿：显示「还没有题目」+「去出题」链接
 有草稿：
   逐题 textarea（id 形如 answer-0, answer-1…，label 是题号+题目）
@@ -202,7 +213,7 @@ npm run e2e            # Playwright 测试（需要后端 :8000 已跑）
 - `useEffect` 里异步加载要做“已取消”保护（本项目用 `let cancelled` + 清理函数），避免组件卸载后 setState
 - 列表 `key` 用稳定的 `record.id` / `item.question`，不要用数组下标（内容会错位）
 - `localStorage` / `sessionStorage` 在隐私模式可能抛异常 → **用 try/catch 包起来**
-- 路由 state 刷新会丢，所以“题目草稿”同时写 localStorage
+- 草稿不要永久存：本项目存 sessionStorage + 2 小时过期（`src/lib/draft.ts`），保存成功后 `clearDraft()`；路由 state 也要带时间戳并校验过期
 - 别把后端返回的 HTML 直接 `dangerouslySetInnerHTML`（XSS）
 - 改完代码记得 `npm run typecheck && npm run build` 验证
 - 前端目前没有单元测试，质量靠 typecheck + build + Playwright E2E；后续可加 Vitest

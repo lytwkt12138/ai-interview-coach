@@ -8,14 +8,14 @@
 ## 1. 测试分层（金字塔）
 
 ```
-        E2E（Playwright，3 条）           ← 浏览器点真实页面，最慢但最接近用户
+        E2E（Playwright，5 条）           ← 浏览器点真实页面，最慢但最接近用户
       ┌─────────────────────┐
     集成测试（pytest + HTTP + 真实测试库）  ← 路由 + 数据库 + 缓存逻辑
    ┌───────────────────────┐
  单元测试（pytest 纯函数 / 服务 / 缓存）    ← 最快、最多
 ```
 
-**当前数字**：`pytest` **60 passed**，覆盖率 **96%**（CI 门禁 90%）；Playwright **3 passed**。
+**当前数字**：`pytest` **61 passed**，覆盖率 **95.6%**（CI 门禁 90%）；Playwright **5 passed**。
 
 | 测试文件 | 层级 | 测什么 |
 |---|---|---|
@@ -30,8 +30,8 @@
 | `test_scoring_service.py` | 单元 | 评分：Mock、JSON 解析、分数钳制、假 OpenAI 覆盖真实路径、条目数不一致、网络异常 |
 | `test_practices_api.py` | 集成 | practices 增/查/删/404 |
 | `test_rate_limit.py` | 集成 | 窗口内放行、超限 429+Retry-After、分 scope 独立、Redis 挂放行 |
-| `frontend/e2e/practice-flow.spec.ts` | E2E | 完整主流程 + 空状态 |
-| `frontend/e2e/history.spec.ts` | E2E | 历史页展开详情 + 删除 |
+| `frontend/e2e/practice-flow.spec.ts` | E2E | 完整主流程 + 空状态 + 过期草稿清理 |
+| `frontend/e2e/history.spec.ts` | E2E | 历史页展开详情/删除 + 列表序号与数据库编号 |
 
 ---
 
@@ -236,7 +236,7 @@ export default defineConfig({
 
 用 `E2E_BASE_URL` 可以指向已部署的环境（例如以后部署好的公网地址）。
 
-### 6.3 三条用例在测什么
+### 6.3 五条用例在测什么
 
 **① 主流程**（`practice-flow.spec.ts`）——每步都用**用户看到的文字**定位：
 
@@ -249,15 +249,20 @@ await expect(page.getByRole("heading", { name: "为你生成的面试题" })).to
 ...
 await page.getByRole("button", { name: /开始答题/ }).click();
 await expect(page).toHaveURL(/\/practice$/);
-await page.reload();                                   // 验证 localStorage 恢复题目
+// 草稿存 sessionStorage 且带 expiresAt；localStorage 里不应再有
+await page.reload();                                   // 刷新后从 sessionStorage / 路由 state 恢复题目
 await expect(page.locator('textarea[id^="answer-"]')).toHaveCount(2);
 await expect(page.getByRole("button", { name: "提交评分" })).toBeDisabled();   // 未答完禁用
-// 逐题填入 → 提交 → 评分结果 → 保存 → 查看历史 → 展开详情 → 删除（dialog 自动确认）
+// 逐题填入 → 提交 → 评分结果 → 保存（保存后草稿被清空）→ 查看历史 → 展开详情 → 删除（dialog 自动确认）
 ```
 
-**② 空状态**：清掉 `localStorage.practice:draft` → 打开 `/practice` → 看到“还没有题目”和“去出题”。
+**② 空状态**：清掉 `sessionStorage.practice:draft`（和旧的 localStorage 残留）→ 打开 `/practice` → 看到“还没有题目”和“去出题”。
 
-**③ 历史页**：用 `request.post("/api/practices", {...})` 直接造一条记录（比走 UI 快且稳定）→ 打开 `/history` → 展开看评语 → 点删除（先 `page.once("dialog", d => d.accept())`）→ 记录消失。
+**③ 过期草稿与旧版残留**：往 sessionStorage 塞一份 `expiresAt` 已过去的草稿、往 localStorage 塞一份旧格式草稿 → 打开 `/practice` 应显示空状态、两种存储里的 `practice:draft` 都被清掉。
+
+**④ 历史页（详情/删除）**：用 `request.post("/api/practices", {...})` 直接造一条记录（比走 UI 快且稳定）→ 打开 `/history` → 展开看评语 → 点删除（先 `page.once("dialog", d => d.accept())`）→ 记录消失。
+
+**⑤ 历史页（列表序号 / 数据库编号）**：造两条记录 → 每张卡片的「第 N 条」必须等于它的位置 → 最新记录在第一张且显示「第 1 条」→ 展开后显示 `记录编号：#<数据库 id>` → 删除后剩余列表重新编号。
 
 **定位器优先级**（Playwright 官方推荐）：`getByRole` > `getByLabel` > `getByPlaceholder` > `getByText` > CSS。
 好处：用户看到什么就测什么；改样式 class 不会把测试搞坏。

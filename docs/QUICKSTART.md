@@ -187,7 +187,7 @@ npx playwright install chromium
 npm run e2e
 ```
 
-**3 条 E2E 用例**：完整主流程（出题→答题→评分→保存→历史→删除）、答题页空状态、历史详情展开与删除。
+**5 条 E2E 用例**：完整主流程（出题→答题→评分→保存→历史→删除）、答题页空状态、过期草稿清理、历史详情展开与删除、列表序号与数据库编号。
 
 ---
 
@@ -251,6 +251,6 @@ docker compose up -d --build
 - [ ] http://localhost:8080/api/practices 返回 JSON 数组
 - [ ] 走通主流程：出题 → 答题 → 评分 → 保存 → 历史
 - [ ] `docker compose down` 再 `up -d`，历史记录还在（说明卷生效）
-- [ ] `docker exec coach-api python -m pytest -q` → 60 passed
+- [ ] `docker exec coach-api python -m pytest -q` → 61 passed
 - [ ] `cd frontend && npm run typecheck && npm run build` 通过
 - [ ] `cd frontend && npm run e2e` → 3 passed（需后端已启动）

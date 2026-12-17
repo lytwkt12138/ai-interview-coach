@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { ApiError, generateQuestions } from "../lib/api";
+import { saveDraft } from "../lib/draft";
 
 /**
  * 出题页
@@ -27,18 +28,13 @@ export default function GeneratePage() {
   const [errorMessage, setErrorMessage] = useState("");
   const navigate = useNavigate();
 
-  async function handleStartPractice() {
-    const draft = {
+  function handleStartPractice() {
+    // 草稿存 sessionStorage 并带 2 小时过期时间；路由 state 用同一个带时间戳的对象
+    const draft = saveDraft({
       jobTitle: jobTitle.trim(),
       jd: jd.trim(),
       questions,
-    };
-    // 存到 localStorage：刷新页面/直接输网址也能恢复
-    try {
-      localStorage.setItem("practice:draft", JSON.stringify(draft));
-    } catch {
-      // 隐私模式等可能禁用 storage，忽略即可（路由 state 仍可工作）
-    }
+    });
     navigate("/practice", { state: draft });
   }
 

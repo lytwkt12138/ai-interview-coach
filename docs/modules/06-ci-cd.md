@@ -157,7 +157,7 @@ D:\second_project\tools\act\act.exe push -j test --action-offline-mode --pull=fa
 | act 不能跑 `e2e`（较重） | 需要 npm ci + 浏览器下载 | 本地用 `npm run e2e` 直接验证即可 |
 | 镜像加速器 | 只能验证 manifest（`curl` 看 200） | 别只看 `/v2/` 返回 401 |
 
-> 本地验证过：test job（act 真实运行 60 个测试？—当时 42/60 都跑过并 `Job succeeded`）+ YAML 解析 + 各 job 在本地分别跑通（pytest / npm build / playwright）。
+> 本地验证过：`act -l` 正确解析 4 个 job 及依赖；`act` 真实跑过 `test` job（当时 28 个测试全绿，`Job succeeded`）；后端 pytest（现 61 个）、前端 typecheck/build、Playwright E2E（现 5 条）均在本机分别跑通。E2E job 的每一步（起后端→npm ci→Chromium→Playwright）也在本机复现过；首次在 GitHub 上真跑时若遇网络/浏览器下载问题，看 Actions 日志或上传的 playwright-report。
 
 ---
 
