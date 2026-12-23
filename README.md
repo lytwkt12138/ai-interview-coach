@@ -45,7 +45,7 @@
 ## 快速开始
 
 ```bash
-git clone https://github.com/ttaotao12138/ai-interview-coach.git
+git clone https://github.com/lytwkt12138/ai-interview-coach.git
 cd ai-interview-coach
 
 # 可选：配置真实 AI（不配则自动走内置 Mock，全流程仍可用）

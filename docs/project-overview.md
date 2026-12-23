@@ -1,7 +1,7 @@
 # 项目总览（截至 2026-12-07）
 
 > 项目：AI 面试陪练平台（`ai-interview-coach`）
-> 仓库：https://github.com/ttaotao12138/ai-interview-coach
+> 仓库：https://github.com/lytwkt12138/ai-interview-coach
 > 本地：`D:\second_project\ai-interview-coach`
 
 ---

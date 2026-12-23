@@ -25,7 +25,7 @@
 ### 步骤 1：下载代码
 
 ```bash
-git clone https://github.com/ttaotao12138/ai-interview-coach.git
+git clone https://github.com/lytwkt12138/ai-interview-coach.git
 cd ai-interview-coach
 ```
 

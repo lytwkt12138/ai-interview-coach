@@ -58,11 +58,11 @@ docker run --rm hello-world
 
 ```bash
 mkdir -p /opt && cd /opt
-git clone https://github.com/ttaotao12138/ai-interview-coach.git
+git clone https://github.com/lytwkt12138/ai-interview-coach.git
 cd ai-interview-coach
 ```
 
-> 如果以后仓库是私有的：`git clone https://<你的GitHub用户名>:<个人访问令牌>@github.com/ttaotao12138/ai-interview-coach.git`
+> 如果以后仓库是私有的：`git clone https://<你的GitHub用户名>:<个人访问令牌>@github.com/lytwkt12138/ai-interview-coach.git`
 > （或用 SSH 密钥）。个人访问令牌（PAT）在 GitHub Settings → Developer settings 生成，用后保存好不要泄露。
 
 ### 方式 B：从本地上传（不想放公开仓库时）
@@ -196,15 +196,15 @@ docker compose -f compose.yml -f compose.prod.yml up -d --build
 
 ### 回滚（用镜像 tag，最稳）
 
-如果 CI 已推送镜像到 GHCR（用户名 `ttaotao12138`，镜像名 `ai-interview-coach` 与 `ai-interview-coach-web`）：
+如果 CI 已推送镜像到 GHCR（用户名 `lytwkt12138`，镜像名 `ai-interview-coach` 与 `ai-interview-coach-web`）：
 
 ```bash
 # 服务器登录 GHCR（token 需要一个 read:packages 的 PAT，放在 secret 里不要写进命令历史）
 echo "<PAT>" | docker login ghcr.io -u <你的GitHub用户名> --password-stdin
 
 # 改 compose.prod.yml 里的 image 或命令行拉指定 tag（commit sha）后重新 up
-docker pull ghcr.io/ttaotao12138/ai-interview-coach:<sha>
-docker pull ghcr.io/ttaotao12138/ai-interview-coach-web:<sha>
+docker pull ghcr.io/lytwkt12138/ai-interview-coach:<sha>
+docker pull ghcr.io/lytwkt12138/ai-interview-coach-web:<sha>
 ```
 
 或者用 git 回滚到上一个 commit 再重建：

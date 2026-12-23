@@ -163,7 +163,7 @@ ai-interview-coach/
 完整步骤见 `docs/QUICKSTART.md`。这里给最短路径：
 
 ```bash
-git clone https://github.com/ttaotao12138/ai-interview-coach.git
+git clone https://github.com/lytwkt12138/ai-interview-coach.git
 cd ai-interview-coach
 cp .env.example .env        # 可选，不配也能跑（走 Mock）
 docker compose up -d --build
