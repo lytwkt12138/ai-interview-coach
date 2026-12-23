@@ -223,16 +223,16 @@ main.py            组装：建 app、挂路由、中间件
 
 ## 5.3 关键机制
 
-| 机制 | 代码位置 | 一句话解释 |
-|---|---|---|
-| **Pydantic 校验** | `schemas.py` | 字段类型/长度不合格自动 422 |
-| **依赖注入 Depends** | `routers/*.py` | 请求前自动准备 session、限流检查 |
-| **lifespan** | `main.py` | 启动时 `init_db()` 建表 |
-| **CORS** | `main.py` | 允许 5173 的浏览器跨域直连（开发期用；生产走 nginx 反代同源） |
-| **日志** | `main.py` `logging.basicConfig` | 让 `logger.info` 可见（默认会被丢弃） |
-| **BusinessError** | `core/exceptions.py` | 业务异常；路由层转成 HTTP 502 |
-| **限流** | `core/rate_limit.py` | Redis INCR+EXPIRE；超限 429 + `Retry-After: 60` |
-| **配置** | `core/config.py` | pydantic-settings 读 `.env`/环境变量 |
+| 机制                | 代码位置                            | 一句话解释                                        |
+| ----------------- | ------------------------------- | -------------------------------------------- |
+| **Pydantic 校验**   | `schemas.py`                    | 字段类型/长度不合格自动 422                             |
+| **依赖注入 Depends**  | `routers/*.py`                  | 请求前自动准备 session、限流检查                         |
+| **lifespan**      | `main.py`                       | 启动时 `init_db()` 建表                           |
+| **CORS**          | `main.py`                       | 允许 5173 的浏览器跨域直连（开发期用；生产走 nginx 反代同源）        |
+| **日志**            | `main.py` `logging.basicConfig` | 让 `logger.info` 可见（默认会被丢弃）                   |
+| **BusinessError** | `core/exceptions.py`            | 业务异常；路由层转成 HTTP 502                          |
+| **限流**            | `core/rate_limit.py`            | Redis INCR+EXPIRE；超限 429 + `Retry-After: 60` |
+| **配置**            | `core/config.py`                | pydantic-settings 读 `.env`/环境变量              |
 
 ## 5.4 怎么加一个新接口（练习）
 
@@ -429,22 +429,22 @@ LLM_MODEL=deepseek-flash
 
 ## 9.2 pytest 的 `conftest.py` 做了什么
 
-| fixture | 作用 |
-|---|---|
-| `create_tables` (session) | 测试开始建表，结束删表 |
-| `clean_tables` (autouse) | 每个测试前 TRUNCATE 两张表 + RESET IDENTITY |
-| `client` | TestClient(app)，并把 `get_session` 覆盖成测试库会话；结束后 clear |
-| `disable_real_llm` (autouse) | 把 `settings.llm_api_key` 置空 → 强制 Mock |
-| `disable_rate_limit` (autouse) | 关闭限流（限流测试自己打开） |
+| fixture                        | 作用                                                  |
+| ------------------------------ | --------------------------------------------------- |
+| `create_tables` (session)      | 测试开始建表，结束删表                                         |
+| `clean_tables` (autouse)       | 每个测试前 TRUNCATE 两张表 + RESET IDENTITY                 |
+| `client`                       | TestClient(app)，并把 `get_session` 覆盖成测试库会话；结束后 clear |
+| `disable_real_llm` (autouse)   | 把 `settings.llm_api_key` 置空 → 强制 Mock               |
+| `disable_rate_limit` (autouse) | 关闭限流（限流测试自己打开）                                      |
 
 ## 9.3 Mock 技巧（重点）
 
-| 要替换的东西 | 怎么打 | 示例 |
-|---|---|---|
-| LLM 配置 | `monkeypatch.setattr(settings, "llm_api_key", "")` | 禁用真实调用 |
-| OpenAI 客户端 | `monkeypatch.setattr(scoring, "OpenAI", fake)` | 假客户返回固定 JSON |
-| Redis 客户端 | `monkeypatch.setattr(cache, "_client", lambda: fake)` | 假 Redis / 坏 Redis |
-| 限流 Redis | `monkeypatch.setattr(rate_limit, "get_redis", lambda: fake)` | 测试 429 |
+| 要替换的东西     | 怎么打                                                          | 示例                |
+| ---------- | ------------------------------------------------------------ | ----------------- |
+| LLM 配置     | `monkeypatch.setattr(settings, "llm_api_key", "")`           | 禁用真实调用            |
+| OpenAI 客户端 | `monkeypatch.setattr(scoring, "OpenAI", fake)`               | 假客户返回固定 JSON      |
+| Redis 客户端  | `monkeypatch.setattr(cache, "_client", lambda: fake)`        | 假 Redis / 坏 Redis |
+| 限流 Redis   | `monkeypatch.setattr(rate_limit, "get_redis", lambda: fake)` | 测试 429            |
 
 **`monkeypatch` 自动还原**——测试结束无论成败都会恢复原值。
 
@@ -477,12 +477,12 @@ npm run e2e                        # 需要后端 127.0.0.1:8000 已运行
 
 ## 10.1 四个服务
 
-| 服务 | 镜像/构建 | 端口 | 卷 | 健康检查 |
-|---|---|---|---|---|
-| coach-db | postgres:16-alpine | 5432:5432 | pgdata | pg_isready |
-| coach-redis | redis:7-alpine | 6379:6379 | redisdata | redis-cli ping |
-| coach-api | `build: .`（后端 Dockerfile） | 8000:8000 | 源码挂载（开发热重载） | HTTP /health |
-| coach-web | `build: ./frontend` | 8080:80 | — | — |
+| 服务          | 镜像/构建                     | 端口        | 卷           | 健康检查           |
+| ----------- | ------------------------- | --------- | ----------- | -------------- |
+| coach-db    | postgres:16-alpine        | 5432:5432 | pgdata      | pg_isready     |
+| coach-redis | redis:7-alpine            | 6379:6379 | redisdata   | redis-cli ping |
+| coach-api   | `build: .`（后端 Dockerfile） | 8000:8000 | 源码挂载（开发热重载） | HTTP /health   |
+| coach-web   | `build: ./frontend`       | 8080:80   | —           | —              |
 
 **依赖关系**：`api` 依赖 `db`（`condition: service_healthy`）；`frontend` 依赖 `api`（healthy）；**`api` 不依赖 redis**（缓存挂了要能继续跑）。
 
@@ -513,14 +513,14 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ## 10.5 常见排错
 
-| 现象 | 原因 | 解决 |
-|---|---|---|
-| api unhealthy | 启动时 DB 还没就绪 | `docker compose up -d --force-recreate api` |
-| 5432 冲突 | 本地已有 PG | 停掉或改宿主端口 |
-| 8080 冲突 | 其他程序占用 | 改 `frontend.ports` 左侧 |
-| 改了代码没生效（生产） | 镜像没重建 | `docker compose up -d --build` |
-| 改了 compose/env | 容器没重建 | `--force-recreate` |
-| 找不到 npm / edge 之类 | 沙箱/平台差异 | 用支持的终端/浏览器 |
+| 现象                | 原因          | 解决                                          |
+| ----------------- | ----------- | ------------------------------------------- |
+| api unhealthy     | 启动时 DB 还没就绪 | `docker compose up -d --force-recreate api` |
+| 5432 冲突           | 本地已有 PG     | 停掉或改宿主端口                                    |
+| 8080 冲突           | 其他程序占用      | 改 `frontend.ports` 左侧                       |
+| 改了代码没生效（生产）       | 镜像没重建       | `docker compose up -d --build`              |
+| 改了 compose/env    | 容器没重建       | `--force-recreate`                          |
+| 找不到 npm / edge 之类 | 沙箱/平台差异     | 用支持的终端/浏览器                                  |
 
 ---
 
@@ -528,12 +528,12 @@ CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
 
 ## 11.1 四个 job
 
-| job | 触发 | 做什么 |
-|---|---|---|
-| `test` | push main / PR / 手动 | 起临时 PG（服务容器）→ 装 Python → pytest + 覆盖率（≥90%） |
-| `frontend` | 同上 | Node 22 → npm ci → typecheck → build |
-| `e2e` | needs [test, frontend] | 起临时 PG → 启动后端（无 key → Mock）→ npm ci → Chromium → Playwright 5 条 |
-| `build` | needs [test, frontend, e2e] | 构建并推送后端镜像 + 前端镜像到 GHCR（`:${{ github.sha }}` 和 `:latest`） |
+| job        | 触发                          | 做什么                                                             |
+| ---------- | --------------------------- | --------------------------------------------------------------- |
+| `test`     | push main / PR / 手动         | 起临时 PG（服务容器）→ 装 Python → pytest + 覆盖率（≥90%）                     |
+| `frontend` | 同上                          | Node 22 → npm ci → typecheck → build                            |
+| `e2e`      | needs [test, frontend]      | 起临时 PG → 启动后端（无 key → Mock）→ npm ci → Chromium → Playwright 5 条 |
+| `build`    | needs [test, frontend, e2e] | 构建并推送后端镜像 + 前端镜像到 GHCR（`:${{ github.sha }}` 和 `:latest`）        |
 
 **permissions**：全局只读；build job 额外 `packages: write` 推镜像。
 **触发**：`on: push [main], pull_request, workflow_dispatch`（可手动点 Run workflow）。
